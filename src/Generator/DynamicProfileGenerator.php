@@ -19,8 +19,8 @@ final class DynamicProfileGenerator implements GeneratorInterface
     private ProfileCache $cache;
     /** @var array<string> */
     private array $includedFields;
-    /** @var list<string> */
-    private array $selectedFields;
+    /** @var list<string>|null */
+    private ?array $selectedFields = null;
 
     /** @param array<string> $includedFields */
     public function __construct(
@@ -31,7 +31,6 @@ final class DynamicProfileGenerator implements GeneratorInterface
         $this->baseGenerator = $baseGenerator ?? new ProfileGenerator();
         $this->cache = $cache ?? new ProfileCache();
         $this->includedFields = $includedFields ?: self::DEFAULT_FIELDS;
-        $this->selectedFields = array_values(array_intersect(array_unique($this->includedFields), ProfileGenerator::FIELDS));
     }
 
     /** @return array<string, mixed> */
@@ -61,6 +60,7 @@ final class DynamicProfileGenerator implements GeneratorInterface
         $generateField = $this->baseGenerator->prepareFields($gender, $dates);
         $tckn = $cacheProfiles ? TcknValidator::generate() : null;
         $profile = [];
+        $this->selectedFields ??= array_values(array_intersect(array_unique($this->includedFields), ProfileGenerator::FIELDS));
 
         foreach ($this->selectedFields as $field) {
             $value = $field === 'tckn' && $tckn !== null ? $tckn : $generateField($field);
@@ -107,5 +107,14 @@ final class DynamicProfileGenerator implements GeneratorInterface
     /** @deprecated The generator no longer keeps a local cache. */
     public function clearLocalCache(): void
     {
+    }
+
+    /** @param array<string, mixed> $data */
+    public function __unserialize(array $data): void
+    {
+        $prefix = "\0" . self::class . "\0";
+        $this->baseGenerator = $data[$prefix . 'baseGenerator'];
+        $this->cache = $data[$prefix . 'cache'];
+        $this->includedFields = $data[$prefix . 'includedFields'];
     }
 }

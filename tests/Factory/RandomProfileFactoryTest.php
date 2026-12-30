@@ -140,6 +140,9 @@ class RandomProfileFactoryTest extends TestCase
 
     public function testParallelGenerationKeepsAllRowsAndRequestedFields(): void
     {
+        if (!function_exists('proc_open')) {
+            $this->markTestSkipped('Multiple profile workers require proc_open.');
+        }
         $profiles = $this->factory->generateParallel(5, ['gender'], 'female', workers: 2);
 
         $this->assertSame(array_fill(0, 5, ['gender' => 'female']), $profiles);
@@ -147,6 +150,9 @@ class RandomProfileFactoryTest extends TestCase
 
     public function testParallelCredentialsAreUsableAndNotCached(): void
     {
+        if (!function_exists('proc_open')) {
+            $this->markTestSkipped('Multiple profile workers require proc_open.');
+        }
         $profiles = $this->factory->generateParallel(2, ['tckn', 'loginCredentials'], workers: 2);
 
         $this->assertCount(2, $profiles);
@@ -157,10 +163,31 @@ class RandomProfileFactoryTest extends TestCase
         }
     }
 
+    public function testOneWorkerCanGenerateWithoutStartingAProcess(): void
+    {
+        $this->assertSame(
+            array_fill(0, 3, ['gender' => 'male']),
+            $this->factory->generateParallel(3, ['gender'], 'male', workers: 1),
+        );
+    }
+
     public function testInvalidChunkSizeIsRejected(): void
     {
         $this->expectException(InvalidArgumentException::class);
 
         iterator_to_array($this->factory->generateChunks(5, 0));
+    }
+
+    public function testFactoryWithCachedProfilesCanBeSerialized(): void
+    {
+        [$profile] = $this->factory->generateMultiple(1, ['tckn', 'name'], 'female');
+
+        $restored = unserialize(serialize($this->factory));
+
+        $this->assertInstanceOf(RandomProfileFactory::class, $restored);
+        $cached = $restored->getCache()->get($profile['tckn']);
+        $this->assertNotNull($cached);
+        $this->assertSame($profile['name'], $cached['name']);
+        $this->assertSame('female', $cached['gender']);
     }
 }

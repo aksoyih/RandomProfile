@@ -4,15 +4,16 @@ declare(strict_types=1);
 
 namespace Aksoyih\RandomProfile\Generator;
 
+use DateTime;
 use DateTimeImmutable;
 use Faker\Generator;
 
 /** @internal */
 final class ProfileDates
 {
-    /** @var array{int, int}|null */
+    /** @var array{DateTime, int}|null */
     private ?array $adultRange = null;
-    /** @var array{int, int}|null */
+    /** @var array{DateTime, int}|null */
     private ?array $childRange = null;
 
     public function __construct(private readonly DateTimeImmutable $now = new DateTimeImmutable())
@@ -38,13 +39,13 @@ final class ProfileDates
         return (int) $birthdate->diff($this->now)->y;
     }
 
-    /** @return array{int, int} */
+    /** @return array{DateTime, int} */
     private function range(string $start, string $end): array
     {
-        return [$this->now->modify($start)->getTimestamp(), $this->now->modify($end)->getTimestamp()];
+        return [DateTime::createFromImmutable($this->now->modify($start)), $this->now->modify($end)->getTimestamp()];
     }
 
-    /** @param array{int, int} $range */
+    /** @param array{DateTime, int} $range */
     private function birthdate(Generator $faker, array $range): DateTimeImmutable
     {
         return DateTimeImmutable::createFromMutable($faker->dateTimeBetween(...$range))->setTime(0, 0);

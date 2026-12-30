@@ -21,9 +21,9 @@ final class AddressGenerator implements GeneratorInterface
 
     public function generate(): AddressInfo
     {
-        $city = $this->faker->city;
+        $city = $this->faker->city();
         $district = $this->faker->randomElement(['Merkez', 'Taşköprü', 'Tosya', 'İnebolu']);
-        $street = $this->faker->streetName;
+        $street = $this->faker->streetName();
         $apartmentNumber = random_int(1, 200);
 
         $coordinates = new Coordinates(

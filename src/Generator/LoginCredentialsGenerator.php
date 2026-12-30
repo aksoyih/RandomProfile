@@ -48,7 +48,7 @@ final class LoginCredentialsGenerator implements GeneratorInterface
 
         return sprintf(
             $pattern,
-            $this->faker->firstName,
+            $this->faker->firstName(),
             random_int(1, 999),
             $this->faker->randomElement(['TR', 'ist', '_tr', ''])
         );

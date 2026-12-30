@@ -9,7 +9,7 @@ use Aksoyih\RandomProfile\Cache\ProfileCache;
 final class GeneratorPool
 {
     private ProfileCache $cache;
-    private ProfileGenerator $generator;
+    private ?ProfileGenerator $generator = null;
 
     public function __construct(
         private readonly int $poolSize = 4,
@@ -17,7 +17,7 @@ final class GeneratorPool
         ?ProfileGenerator $generator = null,
     ) {
         $this->cache = $cache ?? new ProfileCache();
-        $this->generator = $generator ?? new ProfileGenerator();
+        $this->generator = $generator;
     }
 
     /**
@@ -26,6 +26,7 @@ final class GeneratorPool
      */
     public function generateBulk(int $count, array $fields = [], ?string $gender = null, bool $cacheProfiles = true): array
     {
+        $this->generator ??= new ProfileGenerator();
         $generator = new DynamicProfileGenerator(array_values($fields), $this->cache, $this->generator);
 
         return $generator->generateMultiple($count, $gender, $cacheProfiles);
@@ -43,5 +44,14 @@ final class GeneratorPool
     public function getCache(): ProfileCache
     {
         return $this->cache;
+    }
+
+    /** @param array<string, mixed> $data */
+    public function __unserialize(array $data): void
+    {
+        $prefix = "\0" . self::class . "\0";
+        $this->poolSize = $data[$prefix . 'poolSize'];
+        $this->cache = $data[$prefix . 'cache'];
+        $this->generator = $data[$prefix . 'generator'] ?? null;
     }
 }

@@ -7,7 +7,7 @@
         "php": "^8.3",
         "fakerphp/faker": "^1.24",
         "ramsey/uuid": "^4.7",
-        "symfony/process": "^7.0",
+        "symfony/process": "^7.0 || ^8.0",
         "symfony/validator": "^7.0"
     },
     "require-dev": {

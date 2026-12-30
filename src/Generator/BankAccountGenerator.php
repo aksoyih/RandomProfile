@@ -33,7 +33,7 @@ final class BankAccountGenerator implements GeneratorInterface
     {
         return new BankAccount(
             iban: $this->generateIBAN(),
-            bic: $this->faker->swiftBicNumber,
+            bic: $this->faker->swiftBicNumber(),
             bank: $this->faker->randomElement(self::TURKISH_BANKS),
             currency: 'TRY',
             balance: $this->faker->randomFloat(2, 0, 100000),

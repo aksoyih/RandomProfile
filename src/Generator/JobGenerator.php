@@ -70,7 +70,7 @@ final class JobGenerator implements GeneratorInterface
     {
         return sprintf(
             '%s %s',
-            $this->faker->company,
+            $this->faker->company(),
             $this->faker->randomElement(self::TURKISH_COMPANY_SUFFIXES)
         );
     }

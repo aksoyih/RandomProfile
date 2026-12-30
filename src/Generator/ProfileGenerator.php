@@ -46,13 +46,13 @@ final class ProfileGenerator implements GeneratorInterface
         return new Profile(
             gender: $gender,
             name: $this->generateName($gender),
-            surname: $this->faker->lastName,
+            surname: $this->faker->lastName(),
             tckn: TcknValidator::generate(),
             serialNumber: $this->generateSerialNumber(),
             birthdate: $birthDate,
             age: $dates->age($birthDate),
             titles: ['academic_title' => null],
-            email: $this->faker->safeEmail,
+            email: $this->faker->safeEmail(),
             phone: $this->phoneInfoGenerator->generate(),
             loginCredentials: $this->loginCredentialsGenerator->generate(),
             miscellaneous: $this->generateMiscellaneous(),
@@ -137,9 +137,9 @@ final class ProfileGenerator implements GeneratorInterface
     {
         return [
             'favorite_emojis' => $this->faker->randomElements(['😊', '😂', '🤣', '❤️', '😍', '😒', '😡'], 2),
-            'language_code' => $this->faker->languageCode,
+            'language_code' => $this->faker->languageCode(),
             'country_code' => 'TR',
-            'locale_data' => $this->faker->locale,
+            'locale_data' => $this->faker->locale(),
             'currency_code' => 'TRY',
         ];
     }
@@ -150,9 +150,9 @@ final class ProfileGenerator implements GeneratorInterface
     private function generateNetworkInfo(): array
     {
         return [
-            'ipv_4' => $this->faker->ipv4,
-            'ipv_6' => $this->faker->ipv6,
-            'mac_address' => $this->faker->macAddress,
+            'ipv_4' => $this->faker->ipv4(),
+            'ipv_6' => $this->faker->ipv6(),
+            'mac_address' => $this->faker->macAddress(),
         ];
     }
 
@@ -181,17 +181,17 @@ final class ProfileGenerator implements GeneratorInterface
     {
         // Generate opposite gender for spouse
         $spouseGender = $gender === 'male' ? 'female' : 'male';
-        $name = $spouseGender === 'male' ? $this->faker->firstNameMale : $this->faker->firstNameFemale;
+        $name = $spouseGender === 'male' ? $this->faker->firstNameMale() : $this->faker->firstNameFemale();
 
         return [
             'gender' => $spouseGender,
             'name' => $name,
-            'surname' => $this->faker->lastName,
+            'surname' => $this->faker->lastName(),
             'tckn' => TcknValidator::generate(),
             'serialNumber' => $this->generateSerialNumber(),
             'birthdate' => $this->faker->date(),
             'age' => random_int(20, 80),
-            'email' => $this->faker->safeEmail,
+            'email' => $this->faker->safeEmail(),
             'phone' => $this->phoneInfoGenerator->generate(),
         ];
     }
@@ -211,18 +211,18 @@ final class ProfileGenerator implements GeneratorInterface
 
         for ($i = 0; $i < $childrenCount; $i++) {
             $gender = $this->faker->randomElement(['male', 'female']);
-            $name = $gender === 'male' ? $this->faker->firstNameMale : $this->faker->firstNameFemale;
+            $name = $gender === 'male' ? $this->faker->firstNameMale() : $this->faker->firstNameFemale();
             $birthDate = $dates->childBirthdate($this->faker);
 
             $children[] = [
                 'gender' => $gender,
                 'name' => $name,
-                'surname' => $this->faker->lastName,
+                'surname' => $this->faker->lastName(),
                 'tckn' => TcknValidator::generate(),
                 'serialNumber' => $this->generateSerialNumber(),
                 'birthdate' => $birthDate->format('Y-m-d'),
                 'age' => $dates->age($birthDate),
-                'email' => $this->faker->safeEmail,
+                'email' => $this->faker->safeEmail(),
                 'phone' => $this->phoneInfoGenerator->generate(),
                 'address' => $this->addressGenerator->generate(),
             ];
@@ -236,7 +236,7 @@ final class ProfileGenerator implements GeneratorInterface
      */
     private function generateImages(string $gender): array
     {
-        $name = strtolower($this->faker->firstName);
+        $name = strtolower($this->faker->firstName());
         return [
             'avatar' => "https://avatars.dicebear.com/api/personas/{$name}.jpg",
             'profile_picture' => "https://xsgames.co/randomusers/avatar.php?g={$gender}",

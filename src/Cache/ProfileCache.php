@@ -61,4 +61,15 @@ final class ProfileCache
     {
         $this->cache = [];
     }
+
+    /** @return list<string> */
+    public function __sleep(): array
+    {
+        // Keep the existing serialized format, which contains only complete profiles.
+        foreach (array_keys($this->cache) as $tckn) {
+            $this->get((string) $tckn);
+        }
+
+        return ['cache', 'maxSize'];
+    }
 }
