@@ -15,16 +15,16 @@ final class TcknValidator
         }
 
         $digits = array_map('intval', str_split($tckn));
-        
+
         // First digit cannot be 0
         if ($digits[0] === 0) {
             throw new InvalidTcknException('TCKN cannot start with 0');
         }
 
         // Check 10th digit algorithm
-        $digit10 = ((($digits[0] + $digits[2] + $digits[4] + $digits[6] + $digits[8]) * 7) 
+        $digit10 = ((($digits[0] + $digits[2] + $digits[4] + $digits[6] + $digits[8]) * 7)
                     - ($digits[1] + $digits[3] + $digits[5] + $digits[7])) % 10;
-        
+
         if ($digit10 !== $digits[9]) {
             throw new InvalidTcknException('Invalid TCKN: 10th digit check failed');
         }
@@ -43,14 +43,14 @@ final class TcknValidator
         $digits = [];
         // First digit cannot be 0
         $digits[] = random_int(1, 9);
-        
+
         // Generate digits 2-9
         for ($i = 1; $i < 9; $i++) {
             $digits[] = random_int(0, 9);
         }
 
         // Calculate 10th digit
-        $digit10 = ((($digits[0] + $digits[2] + $digits[4] + $digits[6] + $digits[8]) * 7) 
+        $digit10 = ((($digits[0] + $digits[2] + $digits[4] + $digits[6] + $digits[8]) * 7)
                     - ($digits[1] + $digits[3] + $digits[5] + $digits[7])) % 10;
         $digits[] = $digit10;
 

@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Aksoyih\RandomProfile\Tests\Generator;
 
 use Aksoyih\RandomProfile\Generator\DynamicProfileGenerator;
-use Aksoyih\RandomProfile\Enum\Gender;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -22,10 +21,10 @@ class DynamicProfileGeneratorTest extends TestCase
     public function testGenerateWithDefaultFields(): void
     {
         $profile = $this->generator->generate();
-        
+
         $expectedFields = [
             'gender', 'name', 'surname', 'tckn', 'birthdate', 'age', 'email',
-            'phone', 'address', 'bankAccount', 'job'
+            'phone', 'address', 'bankAccount', 'job',
         ];
 
         foreach ($expectedFields as $field) {
@@ -42,7 +41,7 @@ class DynamicProfileGeneratorTest extends TestCase
 
         // Only requested fields should be present
         $this->assertEquals(array_keys($profile), $fields);
-        
+
         // Verify each field has valid data
         $this->assertIsString($profile['name']);
         $this->assertIsString($profile['surname']);
@@ -54,7 +53,7 @@ class DynamicProfileGeneratorTest extends TestCase
     {
         $maleProfile = $this->generator->generate('male');
         $femaleProfile = $this->generator->generate('female');
-        
+
         $this->assertEquals('male', $maleProfile['gender']);
         $this->assertEquals('female', $femaleProfile['gender']);
     }
@@ -66,7 +65,7 @@ class DynamicProfileGeneratorTest extends TestCase
         $profiles = $this->generator->generateMultiple($count);
 
         $this->assertCount($count, $profiles);
-        
+
         // Verify each profile is unique
         $tckns = array_column($profiles, 'tckn');
         $uniqueTckns = array_unique($tckns);
@@ -97,15 +96,15 @@ class DynamicProfileGeneratorTest extends TestCase
     {
         $fields = ['name', 'tckn'];
         $generator = new DynamicProfileGenerator($fields);
-        
+
         // Generate a profile and get its TCKN
         $profile = $generator->generate();
         $tckn = $profile['tckn'];
-        
+
         // Verify the profile is in cache
         $cachedProfile = $generator->getCache()->get($tckn);
         $this->assertNotNull($cachedProfile);
-        
+
         // The cached version should be the full profile
         $this->assertGreaterThan(
             count($fields),

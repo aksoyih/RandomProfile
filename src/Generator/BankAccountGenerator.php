@@ -6,10 +6,11 @@ namespace Aksoyih\RandomProfile\Generator;
 
 use Aksoyih\RandomProfile\Data\BankAccount;
 use Faker\Factory;
+use Faker\Generator;
 
 final class BankAccountGenerator implements GeneratorInterface
 {
-    private \Faker\Generator $faker;
+    private Generator $faker;
     private const TURKISH_BANKS = [
         'Türkiye İş Bankası',
         'Ziraat Bankası',
@@ -20,12 +21,12 @@ final class BankAccountGenerator implements GeneratorInterface
         'Akbank',
         'QNB Finansbank',
         'Denizbank',
-        'TEB'
+        'TEB',
     ];
 
-    public function __construct()
+    public function __construct(?Generator $faker = null)
     {
-        $this->faker = Factory::create('tr_TR');
+        $this->faker = $faker ?? Factory::create('tr_TR');
     }
 
     public function generate(): BankAccount

@@ -4,9 +4,8 @@ declare(strict_types=1);
 
 namespace Aksoyih\RandomProfile\Tests\Generator;
 
-use Aksoyih\RandomProfile\Generator\ProfileGenerator;
 use Aksoyih\RandomProfile\Data\Profile;
-use Aksoyih\RandomProfile\Enum\Gender;
+use Aksoyih\RandomProfile\Generator\ProfileGenerator;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -23,7 +22,7 @@ class ProfileGeneratorTest extends TestCase
     public function testGenerateReturnsProfileInstance(): void
     {
         $profile = $this->generator->generate();
-        
+
         $this->assertInstanceOf(Profile::class, $profile);
     }
 
@@ -32,13 +31,18 @@ class ProfileGeneratorTest extends TestCase
     {
         $maleProfile = $this->generator->generate('male');
         $femaleProfile = $this->generator->generate('female');
-        
+
         $this->assertEquals('male', $maleProfile->jsonSerialize()['gender']);
         $this->assertEquals('female', $femaleProfile->jsonSerialize()['gender']);
-        
-        // Test that spouse gender is opposite
-        $this->assertEquals('female', $maleProfile->jsonSerialize()['maritalInfo']['spouse']['gender'] ?? null);
-        $this->assertEquals('male', $femaleProfile->jsonSerialize()['maritalInfo']['spouse']['gender'] ?? null);
+
+        foreach ([$maleProfile, $femaleProfile] as $profile) {
+            $data = $profile->jsonSerialize();
+            if ($data['maritalInfo']['status'] === 'married') {
+                $this->assertSame($data['gender'] === 'male' ? 'female' : 'male', $data['maritalInfo']['spouse']['gender']);
+            } else {
+                $this->assertArrayNotHasKey('spouse', $data['maritalInfo']);
+            }
+        }
     }
 
     #[Test]
@@ -59,7 +63,7 @@ class ProfileGeneratorTest extends TestCase
         $this->assertLessThanOrEqual(80, $profile['age']);
         $this->assertIsString($profile['email']);
         $this->assertEmailIsValid($profile['email']);
-        
+
         // Test complex objects after serialization
         $phone = $profile['phone'];
         $this->assertIsArray($phone);

@@ -5,15 +5,17 @@ declare(strict_types=1);
 namespace Aksoyih\RandomProfile\Generator;
 
 use Aksoyih\RandomProfile\Data\LoginCredentials;
+use DateTimeImmutable;
 use Faker\Factory;
+use Faker\Generator;
 
 final class LoginCredentialsGenerator implements GeneratorInterface
 {
-    private \Faker\Generator $faker;
+    private Generator $faker;
 
-    public function __construct()
+    public function __construct(?Generator $faker = null)
     {
-        $this->faker = Factory::create('tr_TR');
+        $this->faker = $faker ?? Factory::create('tr_TR');
     }
 
     public function generate(): LoginCredentials
@@ -31,8 +33,8 @@ final class LoginCredentialsGenerator implements GeneratorInterface
             md5: md5($password . $salt),
             sha1: sha1($password . $salt),
             sha256: $hash,
-            createdAt: \DateTimeImmutable::createFromMutable($this->faker->dateTimeBetween('-2 years', '-1 month')),
-            updatedAt: \DateTimeImmutable::createFromMutable($this->faker->dateTimeBetween('-1 month', 'now')),
+            createdAt: DateTimeImmutable::createFromMutable($this->faker->dateTimeBetween('-2 years', '-1 month')),
+            updatedAt: DateTimeImmutable::createFromMutable($this->faker->dateTimeBetween('-1 month', 'now')),
         );
     }
 
@@ -57,7 +59,7 @@ final class LoginCredentialsGenerator implements GeneratorInterface
         $length = random_int(12, 16);
         $chars = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!@#$%^&*()_+-=[]{}|;:,.<>?';
         $password = '';
-        
+
         for ($i = 0; $i < $length; $i++) {
             $password .= $chars[random_int(0, strlen($chars) - 1)];
         }

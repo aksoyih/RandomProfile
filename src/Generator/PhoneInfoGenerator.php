@@ -6,10 +6,11 @@ namespace Aksoyih\RandomProfile\Generator;
 
 use Aksoyih\RandomProfile\Data\PhoneInfo;
 use Faker\Factory;
+use Faker\Generator;
 
 final class PhoneInfoGenerator implements GeneratorInterface
 {
-    private \Faker\Generator $faker;
+    private Generator $faker;
     private const DEVICES = [
         'iOS' => [
             'Apple iPhone 12',
@@ -27,15 +28,15 @@ final class PhoneInfoGenerator implements GeneratorInterface
         ],
     ];
 
-    public function __construct()
+    public function __construct(?Generator $faker = null)
     {
-        $this->faker = Factory::create('tr_TR');
+        $this->faker = $faker ?? Factory::create('tr_TR');
     }
 
     public function generate(): PhoneInfo
     {
         $os = $this->faker->randomElement(['iOS', 'Android']);
-        
+
         return new PhoneInfo(
             number: $this->generateTurkishPhoneNumber(),
             deviceOperationSystem: $os,
@@ -49,7 +50,7 @@ final class PhoneInfoGenerator implements GeneratorInterface
         return sprintf(
             '05%d%d%d%d%d%d%d%d%d',
             random_int(3, 5),
-            ...array_map(fn() => random_int(0, 9), range(1, 8))
+            ...array_map(fn () => random_int(0, 9), range(1, 8))
         );
     }
 
@@ -59,7 +60,7 @@ final class PhoneInfoGenerator implements GeneratorInterface
         for ($i = 0; $i < 14; $i++) {
             $imei .= random_int(0, 9);
         }
-        
+
         // Calculate check digit (Luhn algorithm)
         $sum = 0;
         for ($i = 0; $i < 14; $i++) {
@@ -73,7 +74,7 @@ final class PhoneInfoGenerator implements GeneratorInterface
             $sum += $d;
         }
         $checkDigit = (10 - ($sum % 10)) % 10;
-        
+
         return $imei . $checkDigit;
     }
 }

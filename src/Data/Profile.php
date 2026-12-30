@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Aksoyih\RandomProfile\Data;
 
 use Aksoyih\RandomProfile\Enum\Gender;
-use Aksoyih\RandomProfile\Enum\MaritalStatus;
 use DateTimeImmutable;
 use JsonSerializable;
 

@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace Aksoyih\RandomProfile\Cache;
 
+use Closure;
+
 final class ProfileCache
 {
-    /** @var array<string, array<string, mixed>> */
+    /** @var array<array<string, mixed>|Closure(): array<string, mixed>> */
     private array $cache = [];
     private int $maxSize;
 
@@ -20,15 +22,39 @@ final class ProfileCache
      */
     public function add(string $tckn, array $profile): void
     {
-        if (count($this->cache) >= $this->maxSize) {
-            array_shift($this->cache); // Remove oldest entry
+        $this->store($tckn, $profile);
+    }
+
+    /**
+     * @internal
+     * @param Closure(): array<string, mixed> $complete
+     */
+    public function addDeferred(string $tckn, Closure $complete): void
+    {
+        $this->store($tckn, $complete);
+    }
+
+    /** @param array<string, mixed>|Closure(): array<string, mixed> $profile */
+    private function store(string $tckn, array|Closure $profile): void
+    {
+        if ($this->maxSize <= 0) {
+            return;
+        }
+
+        if (!isset($this->cache[$tckn]) && count($this->cache) >= $this->maxSize) {
+            unset($this->cache[array_key_first($this->cache)]);
         }
         $this->cache[$tckn] = $profile;
     }
 
     public function get(string $tckn): ?array
     {
-        return $this->cache[$tckn] ?? null;
+        $entry = $this->cache[$tckn] ?? null;
+        if ($entry instanceof Closure) {
+            return $this->cache[$tckn] = $entry();
+        }
+
+        return $entry;
     }
 
     public function clear(): void

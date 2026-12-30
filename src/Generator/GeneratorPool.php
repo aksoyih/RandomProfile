@@ -8,75 +8,36 @@ use Aksoyih\RandomProfile\Cache\ProfileCache;
 
 final class GeneratorPool
 {
-    /** @var array<DynamicProfileGenerator> */
-    private array $generators;
     private ProfileCache $cache;
-    private int $poolSize;
+    private ProfileGenerator $generator;
 
-    public function __construct(int $poolSize = 4)
-    {
-        $this->poolSize = $poolSize;
-        $this->cache = new ProfileCache();
-        $this->initializePool();
-    }
-
-    private function initializePool(): void
-    {
-        $this->generators = [];
-        for ($i = 0; $i < $this->poolSize; $i++) {
-            $this->generators[] = new DynamicProfileGenerator([], $this->cache);
-        }
+    public function __construct(
+        private readonly int $poolSize = 4,
+        ?ProfileCache $cache = null,
+        ?ProfileGenerator $generator = null,
+    ) {
+        $this->cache = $cache ?? new ProfileCache();
+        $this->generator = $generator ?? new ProfileGenerator();
     }
 
     /**
-     * @param int $count Number of profiles to generate
-     * @param array<string> $fields Optional fields to include
-     * @param ?string $gender Optional specific gender (male/female)
-     * @return array<int, array<string, mixed>>
+     * @param array<string> $fields
+     * @return list<array<string, mixed>>
      */
-    public function generateBulk(int $count, array $fields = [], ?string $gender = null): array
+    public function generateBulk(int $count, array $fields = [], ?string $gender = null, bool $cacheProfiles = true): array
     {
-        if (!empty($fields)) {
-            $this->initializeGeneratorsWithFields($fields);
-        }
-        
-        // Calculate chunk size for better memory management
-        $chunkSize = min(50, (int)ceil($count / $this->poolSize));
-        $profiles = [];
-        $remainingCount = $count;
-        $generatorIndex = 0;
-        
-        while ($remainingCount > 0) {
-            $currentChunkSize = min($chunkSize, $remainingCount);
-            
-            // Use generator in round-robin fashion
-            $generator = $this->generators[$generatorIndex];
-            $chunkProfiles = $generator->generateMultiple($currentChunkSize, $gender);
-            $profiles = array_merge($profiles, $chunkProfiles);
-            
-            $remainingCount -= $currentChunkSize;
-            $generatorIndex = ($generatorIndex + 1) % $this->poolSize;
-            
-            // Clear generator's local cache periodically
-            if ($remainingCount % 100 === 0) {
-                $generator->clearLocalCache();
-            }
-            
-            // Force garbage collection if needed
-            if (memory_get_usage() > 67108864) { // 64MB
-                gc_collect_cycles();
-            }
-        }
-        
-        return $profiles;
+        $generator = new DynamicProfileGenerator(array_values($fields), $this->cache, $this->generator);
+
+        return $generator->generateMultiple($count, $gender, $cacheProfiles);
     }
 
-    private function initializeGeneratorsWithFields(array $fields): void
+    /**
+     * @param array<string> $fields
+     * @return list<array<string, mixed>>
+     */
+    public function generateParallel(int $count, array $fields = [], ?string $gender = null, ?int $workers = null): array
     {
-        // Reuse existing generators but update their fields
-        foreach ($this->generators as $i => $generator) {
-            $this->generators[$i] = new DynamicProfileGenerator($fields, $this->cache);
-        }
+        return ParallelProfileGenerator::generate($count, array_values($fields), $gender, $workers ?? $this->poolSize);
     }
 
     public function getCache(): ProfileCache

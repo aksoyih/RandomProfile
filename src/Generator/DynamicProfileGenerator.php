@@ -5,103 +5,95 @@ declare(strict_types=1);
 namespace Aksoyih\RandomProfile\Generator;
 
 use Aksoyih\RandomProfile\Cache\ProfileCache;
+use Aksoyih\RandomProfile\Validator\TcknValidator;
+use Closure;
+use Generator;
 
 final class DynamicProfileGenerator implements GeneratorInterface
 {
+    private const DEFAULT_FIELDS = [
+        'gender', 'name', 'surname', 'tckn', 'birthdate', 'age', 'email', 'phone', 'address', 'bankAccount', 'job',
+    ];
+
     private ProfileGenerator $baseGenerator;
+    private ProfileCache $cache;
     /** @var array<string> */
     private array $includedFields;
-    private ProfileCache $cache;
-    /** @var array<string, array<string, mixed>> */
-    private array $localCache = [];
-    private const MAX_LOCAL_CACHE_SIZE = 50;
-    private const BATCH_SIZE = 10;
+    /** @var list<string> */
+    private array $selectedFields;
 
-    /**
-     * @param array<string> $includedFields List of fields to include in the generated profile
-     */
+    /** @param array<string> $includedFields */
     public function __construct(
         array $includedFields = [],
-        ?ProfileCache $cache = null
+        ?ProfileCache $cache = null,
+        ?ProfileGenerator $baseGenerator = null,
     ) {
-        $this->baseGenerator = new ProfileGenerator();
-        $this->includedFields = $includedFields ?: [
-            'gender', 'name', 'surname', 'tckn', 'birthdate', 'age', 'email',
-            'phone', 'address', 'bankAccount', 'job'
-        ];
+        $this->baseGenerator = $baseGenerator ?? new ProfileGenerator();
         $this->cache = $cache ?? new ProfileCache();
+        $this->includedFields = $includedFields ?: self::DEFAULT_FIELDS;
+        $this->selectedFields = array_values(array_intersect(array_unique($this->includedFields), ProfileGenerator::FIELDS));
     }
 
+    /** @return array<string, mixed> */
     public function generate(?string $gender = null): array
     {
-        $fullProfile = $this->baseGenerator->generate($gender)->jsonSerialize();
-        $tckn = $fullProfile['tckn'];
-        
-        // Use local cache with size limit
-        if (count($this->localCache) >= self::MAX_LOCAL_CACHE_SIZE) {
-            array_shift($this->localCache); // Remove oldest entry
-        }
-        $this->localCache[$tckn] = $fullProfile;
-        
-        // Add to shared cache
-        $this->cache->add($tckn, $fullProfile);
-        
-        if (empty($this->includedFields)) {
-            return $fullProfile;
-        }
-        
-        return $this->filterFields($fullProfile);
+        return $this->generateSelected($gender, new ProfileDates(), true);
     }
 
-    /**
-     * @param array<string, mixed> $profile
-     * @return array<string, mixed>
-     */
-    private function filterFields(array $profile): array
+    /** @return list<array<string, mixed>> */
+    public function generateMultiple(int $count, ?string $gender = null, bool $cacheProfiles = true): array
     {
-        $filteredProfile = [];
-        foreach ($this->includedFields as $field) {
-            if (isset($profile[$field])) {
-                $filteredProfile[$field] = $profile[$field];
-            }
-        }
-        return $filteredProfile;
+        return iterator_to_array($this->generateStream($count, $gender, $cacheProfiles), false);
     }
 
-    /**
-     * Optimized bulk generation method
-     * 
-     * @param int $count Number of profiles to generate
-     * @param ?string $gender Optional specific gender (male/female)
-     * @return array<int, array<string, mixed>>
-     */
-    public function generateMultiple(int $count, ?string $gender = null): array
+    /** @return Generator<int, array<string, mixed>> */
+    public function generateStream(int $count, ?string $gender = null, bool $cacheProfiles = false): Generator
     {
-        $profiles = [];
-        
-        for ($i = 0; $i < $count; $i += self::BATCH_SIZE) {
-            $currentBatchSize = min(self::BATCH_SIZE, $count - $i);
-            
-            // Pre-allocate array for better memory efficiency
-            $batchProfiles = [];
-            for ($j = 0; $j < $currentBatchSize; $j++) {
-                $batchProfiles[] = $this->generate($gender);
-            }
-            
-            $profiles = [...$profiles, ...$batchProfiles];
-            
-            // Clear local cache after each batch to prevent memory bloat
-            if ($i % 50 === 0) {
-                $this->clearLocalCache();
+        $dates = new ProfileDates();
+        for ($i = 0; $i < $count; ++$i) {
+            yield $this->generateSelected($gender, $dates, $cacheProfiles);
+        }
+    }
+
+    /** @return array<string, mixed> */
+    private function generateSelected(?string $gender, ProfileDates $dates, bool $cacheProfiles): array
+    {
+        $generateField = $this->baseGenerator->prepareFields($gender, $dates);
+        $tckn = $cacheProfiles ? TcknValidator::generate() : null;
+        $profile = [];
+
+        foreach ($this->selectedFields as $field) {
+            $value = $field === 'tckn' && $tckn !== null ? $tckn : $generateField($field);
+            if ($value !== null) {
+                $profile[$field] = $value;
             }
         }
 
-        return $profiles;
+        if ($tckn !== null) {
+            $this->cache->addDeferred($tckn, self::completeProfile($profile + ['tckn' => $tckn], $generateField));
+        }
+
+        return $profile;
     }
 
     /**
-     * @return array<string>
+     * @param array<string, mixed> $selected
+     * @param Closure(string): mixed $generateField
+     * @return Closure(): array<string, mixed>
      */
+    private static function completeProfile(array $selected, Closure $generateField): Closure
+    {
+        return static function () use ($selected, $generateField): array {
+            $profile = [];
+            foreach (ProfileGenerator::FIELDS as $field) {
+                $profile[$field] = $selected[$field] ?? $generateField($field);
+            }
+
+            return $profile;
+        };
+    }
+
+    /** @return array<string> */
     public function getIncludedFields(): array
     {
         return $this->includedFields;
@@ -112,8 +104,8 @@ final class DynamicProfileGenerator implements GeneratorInterface
         return $this->cache;
     }
 
+    /** @deprecated The generator no longer keeps a local cache. */
     public function clearLocalCache(): void
     {
-        $this->localCache = [];
     }
 }

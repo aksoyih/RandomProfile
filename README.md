@@ -41,6 +41,33 @@ $profile = $factory->generate();
 $profiles = $factory->generateMultiple(5);
 ```
 
+### Large batches
+
+Pass the fields you need to avoid generating the rest. With no field list, bulk methods use the standard summary fields. Include `loginCredentials` explicitly when you need bcrypt hashes.
+
+```php
+$fields = ['name', 'surname', 'email'];
+$profiles = $factory->generateMultiple(1000, $fields, cacheProfiles: false);
+
+foreach ($factory->generateStream(100000, $fields) as $profile) {
+    // Write each profile to a file or send it to another service.
+}
+
+foreach ($factory->generateChunks(100000, 500, $fields) as $chunk) {
+    // Insert up to 500 profiles at a time.
+}
+```
+
+`generateMultiple()` caches profiles by default. `getCache()->get($tckn)` fills in missing fields on the first lookup and returns the complete profile. Streams and chunks skip caching by default. `generate()` with no fields still returns the complete profile immediately.
+
+For CPU-heavy batches such as credential fixtures, CLI callers can use separate PHP worker processes:
+
+```php
+$profiles = $factory->generateParallel(100, ['tckn', 'loginCredentials'], workers: 4);
+```
+
+Parallel generation requires PHP CLI with `proc_open` enabled when using more than one worker. It returns an array and does not populate the cache. Use streams or chunks when memory matters more than CPU throughput.
+
 ## Example Output
 
 The generated profile includes comprehensive information in the following structure:
